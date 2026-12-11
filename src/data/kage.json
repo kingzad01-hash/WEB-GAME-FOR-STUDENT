@@ -1,0 +1,194 @@
+{
+  "shadows": [
+    {
+      "id": "bonyari",
+      "name": "Bonyari",
+      "jp": "ぼんやり",
+      "romaji": "Bonyari",
+      "look": "Awan abu-ungu bulat dengan mata sayu dan topi tidur kecil.",
+      "colors": {
+        "body": "#B8A9C9",
+        "accent": "#6E5A8A"
+      },
+      "lines": {
+        "intro": {
+          "jp": "ふわぁ… かんじ、どこだっけ…",
+          "romaji": "Fuwaa... kanji, doko dakke...",
+          "id": "Hoam... di mana ya kanjinya..."
+        },
+        "hit": {
+          "jp": "あれ…？ なんか いたいかも…",
+          "romaji": "Are...? Nanka itai kamo...",
+          "id": "Eh...? Kok rasanya sakit..."
+        },
+        "playerWrong": {
+          "jp": "いっしょに わすれよう〜",
+          "romaji": "Issho ni wasureyou~",
+          "id": "Ayo lupa bareng-bareng~"
+        },
+        "defeat": {
+          "jp": "ねむい… おやすみ…",
+          "romaji": "Nemui... oyasumi...",
+          "id": "Ngantuk... selamat tidur..."
+        }
+      }
+    },
+    {
+      "id": "gucha",
+      "name": "Gucha",
+      "jp": "ぐちゃ",
+      "romaji": "Gucha",
+      "look": "Gumpalan coretan hitam pekat dengan satu mata besar yang jahil.",
+      "colors": {
+        "body": "#3C3C4A",
+        "accent": "#E9B7B7"
+      },
+      "lines": {
+        "intro": {
+          "jp": "ぐちゃぐちゃに しちゃうぞ！",
+          "romaji": "Guchagucha ni shichau zo!",
+          "id": "Kuacak-acak ya!"
+        },
+        "hit": {
+          "jp": "あっ、ばれた！",
+          "romaji": "A', bareta!",
+          "id": "Ah, ketahuan!"
+        },
+        "playerWrong": {
+          "jp": "ざんねん！ ぐちゃぐちゃ〜",
+          "romaji": "Zannen! Guchagucha~",
+          "id": "Sayang sekali! Jadi acak-acakan~"
+        },
+        "defeat": {
+          "jp": "ううっ… ちゃんと なおすよ…",
+          "romaji": "Uu'... chanto naosu yo...",
+          "id": "Huu... aku akan membereskannya..."
+        }
+      }
+    },
+    {
+      "id": "sassa",
+      "name": "Sassa",
+      "jp": "さっさ",
+      "romaji": "Sassa",
+      "look": "Bola berduri kecil dengan stopwatch di perut dan sepasang kaki panjang.",
+      "colors": {
+        "body": "#E8C872",
+        "accent": "#2E3A40"
+      },
+      "lines": {
+        "intro": {
+          "jp": "いそげ いそげ！ じかんが ないよ！",
+          "romaji": "Isoge isoge! Jikan ga nai yo!",
+          "id": "Cepat, cepat! Waktunya habis!"
+        },
+        "hit": {
+          "jp": "はやい…！",
+          "romaji": "Hayai...!",
+          "id": "Cepat sekali...!"
+        },
+        "playerWrong": {
+          "jp": "おそーい！",
+          "romaji": "Osooi!",
+          "id": "Lambaaat!"
+        },
+        "defeat": {
+          "jp": "ちょっと… きゅうけい…",
+          "romaji": "Chotto... kyuukei...",
+          "id": "Sebentar... istirahat dulu..."
+        }
+      }
+    },
+    {
+      "id": "kachikochi",
+      "name": "Kachikochi",
+      "jp": "カチコチ",
+      "romaji": "Kachikochi",
+      "look": "Balok batu berlumut keras dengan sepasang mata kecil di balik celah.",
+      "colors": {
+        "body": "#8A8D91",
+        "accent": "#8FB996"
+      },
+      "lines": {
+        "intro": {
+          "jp": "カチコチ！ ぼくの かんじは かたいぞ！",
+          "romaji": "Kachikochi! Boku no kanji wa katai zo!",
+          "id": "Kaku keras! Kanjiku keras lho!"
+        },
+        "hit": {
+          "jp": "ひび… ひびが…！",
+          "romaji": "Hibi... hibi ga...!",
+          "id": "Retak... retak...!"
+        },
+        "playerWrong": {
+          "jp": "まだまだ だね",
+          "romaji": "Madamada da ne",
+          "id": "Masih jauh ya"
+        },
+        "defeat": {
+          "jp": "…まいった。 やわらかく なったよ",
+          "romaji": "...Maitta. Yawarakaku natta yo",
+          "id": "...Aku menyerah. Jadi lebih lembut."
+        }
+      }
+    }
+  ],
+  "guardian": {
+    "id": "kuragariou",
+    "name": "Kuragari-ō",
+    "jp": "くらがりおう",
+    "romaji": "Kuragari-ou",
+    "look": "Sosok tinggi berjubah compang-camping dengan mahkota serpihan kanji dan mata kuning menyala.",
+    "colors": {
+      "body": "#2B2F3A",
+      "accent": "#E8C872"
+    },
+    "cloakColors": [
+      "#6E5A8A",
+      "#3B6EA5",
+      "#2F5D50",
+      "#B5483A",
+      "#C9A227",
+      "#F5F1E6"
+    ],
+    "phase2AtHp": 5,
+    "phase2TimerSec": 7,
+    "lines": {
+      "intro": {
+        "jp": "おれの おしろに ようこそ。 かんじは ぜんぶ おれのものだ",
+        "romaji": "Ore no oshiro ni youkoso. Kanji wa zenbu ore no mono da",
+        "id": "Selamat datang di istanaku. Semua kanji milikku."
+      },
+      "playerWrong": {
+        "jp": "やっぱり むずかしいだろう？",
+        "romaji": "Yappari muzukashii darou?",
+        "id": "Sulit, kan?"
+      },
+      "phase2": {
+        "jp": "ほんきを だす！",
+        "romaji": "Honki o dasu!",
+        "id": "Aku serius sekarang!"
+      },
+      "hit": {
+        "jp": "くっ…！",
+        "romaji": "Ku'...!",
+        "id": "Ugh...!"
+      },
+      "confession": {
+        "jp": "おれは よめない… だから ぬすんだ",
+        "romaji": "Ore wa yomenai... dakara nusunda",
+        "id": "Aku tidak bisa membaca. Makanya kucuri."
+      },
+      "defeat": {
+        "jp": "…おしえて くれるか？",
+        "romaji": "...Oshiete kureru ka?",
+        "id": "...Maukah kau mengajariku?"
+      },
+      "yuraReply": {
+        "jp": "うん！ いっしょに べんきょう しよう！",
+        "romaji": "Un! Issho ni benkyou shiyou!",
+        "id": "Ya! Ayo belajar bersama!"
+      }
+    }
+  }
+}

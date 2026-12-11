@@ -1,0 +1,369 @@
+{
+  "title": "Catatan Buku Perjalanan",
+  "prologue": [
+    "Di negeri yang tenang ini, kata-kata mulai memudar seperti embun yang tersentuh cahaya pagi.",
+    "Halaman demi halaman di Buku Perjalanan peninggalan gurumu ikut mengosong, menyisakan jejak tinta yang samar.",
+    "Dari sela kertas yang hangat, muncul Yura—roh semanggi kecil yang menjaga ingatan setiap huruf.",
+    "Ia mengajakmu menyusuri enam wilayah dari sawah Desa Awal hingga Menara Langit di atas awan.",
+    "Di setiap persinggahan, sapaan, percakapan, dan catatan lama menunggu untuk ditulis kembali.",
+    "Tak perlu tergesa; satu kata yang kau jaga hari ini sudah cukup menyalakan api unggun di malam hari.",
+    "Bukalah halaman pertamamu, dan mari melangkah pelan bersama Yura."
+  ],
+  "yuraGreeting": "Selamat datang di tepi api unggun, Pengelana. Satu kata yang kau ingat hari ini sudah cukup menghangatkan malam.",
+  "regions": [
+    {
+      "id": "desa_awal",
+      "name": "Desa Awal",
+      "steps": [2],
+      "mood": "senang",
+      "description": "Pematang sawah hijau dan lentera kayu menyambut siapa saja yang baru membuka Buku Perjalanan. Di sini penduduk masih saling menyapa dengan hangat di bawah langit musim semi.",
+      "openingLines": [
+        "Angin musim semi berhembus pelan di antara petak sawah yang mulai menguning.",
+        "Lentera kayu di gerbang desa menyala tenang, menandakan jalanmu baru saja dimulai.",
+        "Mulailah dari menyebut namamu dan menyapa orang-orang ramah di tepi jalan."
+      ],
+      "closingLine": "Sapaan pertamamu kini tercatat jelas di halaman Desa Awal, dan lentera desa bersinar lebih terang."
+    },
+    {
+      "id": "hutan_embun",
+      "name": "Hutan Embun",
+      "steps": [3, 4],
+      "mood": "tenang",
+      "description": "Pepohonan tinggi menahan kabut pagi yang bergerak pelan di sepanjang jalan setapak berbatu. Dari rumah-rumah kayu di sela kabut, tercium aroma teh hangat dan dentang jam tua.",
+      "openingLines": [
+        "Kabut pagi menyelimuti jalan setapak, membuat suara langkah terdengar lembut.",
+        "Di balik pepohonan, jam kayu berdentang menandai waktu makan dan istirahat.",
+        "Perhatikan angka jam, isi ruangan, serta hidangan hangat yang menjadi teman perjalanan."
+      ],
+      "closingLine": "Kabut Hutan Embun menyingkap jalan setapak yang terang menuju sungai di lembah bawah."
+    },
+    {
+      "id": "kota_sungai",
+      "name": "Kota Sungai",
+      "steps": [5, 6],
+      "mood": "penasaran",
+      "description": "Jembatan lengkung menghubungkan pasar tepi air dengan dermaga tempat perahu kayu berlabuh pelan. Suara pedagang, langkah pejalan kaki, dan riak air berpadu menjadi irama kota yang hidup.",
+      "openingLines": [
+        "Riak air memantulkan warna atap pasar dan kain tenda yang berkibar ringan.",
+        "Perahu-perahu kecil menepi membawa cerita tentang harga barang dan petunjuk arah.",
+        "Mari berlatih memesan sesuatu di kedai, bertanya jalan, dan merangkai rencana akhir pekan."
+      ],
+      "closingLine": "Dermaga Kota Sungai kini ramah menyambutmu, dan catatan perjalananmu bertambah penuh."
+    },
+    {
+      "id": "pegunungan_salju",
+      "name": "Pegunungan Salju",
+      "steps": [7, 8, 9],
+      "mood": "tenang",
+      "description": "Salju lembut turun tanpa suara di lereng sunyi yang mengelilingi penginapan air panas beratap kayu. Di ruang duduk yang hangat, para pelancong bertukar kisah tentang musim, bahasa, dan kebiasaan rumah tangga.",
+      "openingLines": [
+        "Keping salju turun perlahan, menutup atap penginapan dengan selimut putih tipis.",
+        "Uap air panas mengepul lembut di halaman kayu, menghangatkan tangan yang dingin.",
+        "Ceritakan musim kesukaanmu, hobi, dan pengalamanmu selama menyusuri kota baru."
+      ],
+      "closingLine": "Dinginnya Pegunungan Salju tak lagi menghalangi; kisahmu tertulis hangat di bawah cahaya lentera."
+    },
+    {
+      "id": "dataran_reruntuhan",
+      "name": "Dataran Reruntuhan",
+      "steps": [10, 11, 12],
+      "mood": "penasaran",
+      "description": "Pilar-pilar batu kuno berlumut berdiri tenang di bawah langit senja berwarna madu. Prasasti di sekitarnya menyimpan ingatan tentang festival desa, aturan bersama, dan kesiapsiagaan menghadapi perubahan cuaca.",
+      "openingLines": [
+        "Langit senja membasuh batu-batu tua dengan cahaya keemasan yang panjang.",
+        "Di sela ukiran batu, tersimpan kisah perayaan desa dan pesan saling menolong.",
+        "Pelajari aturan setempat, cara membantu sesama, dan langkah bijak saat cuaca berubah tiba-tiba."
+      ],
+      "closingLine": "Tulisan di batu kuno Dataran Reruntuhan kembali terbaca utuh, membuka tangga menuju awan."
+    },
+    {
+      "id": "menara_langit",
+      "name": "Menara Langit",
+      "steps": [13, 14, 15],
+      "mood": "senang",
+      "description": "Di atas lautan awan, menara putih berdiri di bawah langit malam berbintang dan pita aurora yang bergerak pelan. Di sinilah seluruh kata dari awal perjalanan menyatu menjadi bekal lengkap untuk langkah berikutnya.",
+      "openingLines": [
+        "Bintang-bintang berkelip tenang di sekeliling puncak menara yang sunyi.",
+        "Aurora tipis melintas pelan, membawa gema semua kata yang pernah kau kumpulkan.",
+        "Rangkai ingatan tentang kesehatan, masa lalu, dan cita-citamu hingga cakrawala terbuka."
+      ],
+      "closingLine": "Seluruh halaman Buku Perjalanan kini bersinar utuh; angin malam membawa namamu menuju cakrawala baru."
+    }
+  ],
+  "stops": [
+    {
+      "stepId": 2,
+      "name": "Gerbang Pematang Sawah",
+      "atmosphere": "Lentera desa menyala lembut di tepi sawah yang ditiup angin musim semi.",
+      "yuraId": "Mari mulai dengan menyebut nama dan saling menyapa dengan ramah.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "わたしの" },
+          { "surface": "名前", "reading": "なまえ" },
+          { "surface": "はユラです。よろしくお" },
+          { "surface": "願", "reading": "ねが" },
+          { "surface": "いします。" }
+        ],
+        "romaji": "Watashi no namae wa Yura desu. Yoroshiku onegaishimasu.",
+        "meaningId": "Namaku adalah Yura. Senang berkenalan denganmu."
+      }
+    },
+    {
+      "stepId": 3,
+      "name": "Beranda Jam Kayu",
+      "atmosphere": "Kabut pagi menyentuh beranda rumah tua tempat jam dinding berdetak tenang.",
+      "yuraId": "Kita dengarkan waktu dan kenali sudut ruangan yang hangat.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "いま" },
+          { "surface": "何時", "reading": "なんじ" },
+          { "surface": "ですか。わたしは" },
+          { "surface": "部屋", "reading": "へや" },
+          { "surface": "にいます。" }
+        ],
+        "romaji": "Ima nanji desu ka. Watashi wa heya ni imasu.",
+        "meaningId": "Sekarang pukul berapa? Aku ada di kamar."
+      }
+    },
+    {
+      "stepId": 4,
+      "name": "Kedai Teh Berembun",
+      "atmosphere": "Aroma teh hangat dan roti panggang mengalir pelan keluar dari jendela kayu.",
+      "yuraId": "Sebelum melangkah lebih jauh, mari beristirahat sejenak menikmati teh.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "あたたかいお" },
+          { "surface": "茶", "reading": "ちゃ" },
+          { "surface": "を" },
+          { "surface": "飲", "reading": "の" },
+          { "surface": "みませんか。" }
+        ],
+        "romaji": "Atatakai ocha o nomimasen ka.",
+        "meaningId": "Maukah minum teh hangat bersama?"
+      }
+    },
+    {
+      "stepId": 5,
+      "name": "Pasar Tepi Dermaga",
+      "atmosphere": "Meja kayu penuh buah dan jajanan kota berjajar rapi di sisi jembatan sungai.",
+      "yuraId": "Coba tunjuk dan pesan dua barang kesukaanmu dengan sopan.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "すみません、これとそれを" },
+          { "surface": "二", "reading": "ふた" },
+          { "surface": "つください。" }
+        ],
+        "romaji": "Sumimasen, kore to sore o futatsu kudasai.",
+        "meaningId": "Permisi, tolong berikan ini dan itu dua buah."
+      }
+    },
+    {
+      "stepId": 6,
+      "name": "Jembatan Perahu Senja",
+      "atmosphere": "Perahu kayu melintas pelan di bawah jembatan lengkung menjelang akhir pekan.",
+      "yuraId": "Mari tanyakan arah jalan dan rencanakan perjalanan singkat kita.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "週末", "reading": "しゅうまつ" },
+          { "surface": "は" },
+          { "surface": "電車", "reading": "でんしゃ" },
+          { "surface": "で" },
+          { "surface": "駅", "reading": "えき" },
+          { "surface": "へ" },
+          { "surface": "行", "reading": "い" },
+          { "surface": "きます。" }
+        ],
+        "romaji": "Shūmatsu wa densha de eki e ikimasu.",
+        "meaningId": "Akhir pekan nanti aku pergi ke stasiun naik kereta."
+      }
+    },
+    {
+      "stepId": 7,
+      "name": "Lembah Embun Salju",
+      "atmosphere": "Puncak putih tampak jauh di balik lembah pinus yang diselimuti salju tipis.",
+      "yuraId": "Meski udaranya dingin, pemandangan musim di sini terasa menenangkan.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "ここは" },
+          { "surface": "冬", "reading": "ふゆ" },
+          { "surface": "が" },
+          { "surface": "寒", "reading": "さむ" },
+          { "surface": "いですが、とてもきれいです。" }
+        ],
+        "romaji": "Koko wa fuyu ga samui desu ga, totemo kirei desu.",
+        "meaningId": "Di sini musim dinginnya dingin, tetapi sangat indah."
+      }
+    },
+    {
+      "stepId": 8,
+      "name": "Penginapan Air Panas",
+      "atmosphere": "Uap hangat naik dari kolam batu sementara lentera kertas berayun pelan.",
+      "yuraId": "Di ruang makan penginapan, kata-kata baru terasa lebih mudah diucapkan.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "日本語", "reading": "にほんご" },
+          { "surface": "が" },
+          { "surface": "少", "reading": "すこ" },
+          { "surface": "し" },
+          { "surface": "話", "reading": "はな" },
+          { "surface": "せます。また" },
+          { "surface": "会", "reading": "あ" },
+          { "surface": "いましょう。" }
+        ],
+        "romaji": "Nihongo ga sukoshi hanasemasu. Mata aimashō.",
+        "meaningId": "Aku bisa berbicara sedikit bahasa Jepang. Mari bertemu lagi."
+      }
+    },
+    {
+      "stepId": 9,
+      "name": "Toko Lereng Putih",
+      "atmosphere": "Toko kelontong kecil beratap salju menyediakan perlengkapan hangat bagi para pengelana.",
+      "yuraId": "Mari pilih barang yang praktis dan perhatikan aturan rumah tangga di sekitar.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "この" },
+          { "surface": "店", "reading": "みせ" },
+          { "surface": "のものは" },
+          { "surface": "安", "reading": "やす" },
+          { "surface": "くて" },
+          { "surface": "便利", "reading": "べんり" },
+          { "surface": "です。" }
+        ],
+        "romaji": "Kono mise no mono wa yasukute benri desu.",
+        "meaningId": "Barang-barang di toko ini murah dan praktis."
+      }
+    },
+    {
+      "stepId": 10,
+      "name": "Alun-Alun Lampion Tua",
+      "atmosphere": "Pilar batu berlumut mengelilingi pelataran terbuka yang diterangi langit senja.",
+      "yuraId": "Sebentar lagi penduduk berkumpul merayakan festival musiman di alun-alun ini.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "来月", "reading": "らいげつ" },
+          { "surface": "、この" },
+          { "surface": "町", "reading": "まち" },
+          { "surface": "でお" },
+          { "surface": "祭", "reading": "まつ" },
+          { "surface": "りがあります。" }
+        ],
+        "romaji": "Raigetsu, kono machi de omatsuri ga arimasu.",
+        "meaningId": "Bulan depan ada festival di kota ini."
+      }
+    },
+    {
+      "stepId": 11,
+      "name": "Balai Prasasti Lumut",
+      "atmosphere": "Papan pengumuman batu mencatat tata tertib kunjungan yang dijaga turun-temurun.",
+      "yuraId": "Jangan ragu meminta atau menawarkan bantuan bila ada tugas yang sibuk.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "ここに" },
+          { "surface": "名前", "reading": "なまえ" },
+          { "surface": "を" },
+          { "surface": "書", "reading": "か" },
+          { "surface": "いてください。" },
+          { "surface": "手伝", "reading": "てつだ" },
+          { "surface": "いますよ。" }
+        ],
+        "romaji": "Koko ni namae o kaite kudasai. Tetsudaimasu yo.",
+        "meaningId": "Tolong tulis namamu di sini. Aku akan membantumu."
+      }
+    },
+    {
+      "stepId": 12,
+      "name": "Gerbang Angin Senja",
+      "atmosphere": "Awan sore berganti cepat di balik lengkungan batu kuno yang menghadap cakrawala.",
+      "yuraId": "Siapkan payung dan catat barang bawaanmu agar perjalanan tetap tenang.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "天気", "reading": "てんき" },
+          { "surface": "が" },
+          { "surface": "変", "reading": "か" },
+          { "surface": "わるまえに、かさを" },
+          { "surface": "持", "reading": "も" },
+          { "surface": "っていきましょう。" }
+        ],
+        "romaji": "Tenki ga kawaru mae ni, kasa o motte ikimashō.",
+        "meaningId": "Sebelum cuaca berubah, mari pergi membawa payung."
+      }
+    },
+    {
+      "stepId": 13,
+      "name": "Paviliun Kabut Bintang",
+      "atmosphere": "Menara putih terasa hening di atas awan, tempat pelancong memeriksa kondisi diri.",
+      "yuraId": "Jaga kesehatanmu baik-baik sebelum melangkah ke tangga tertinggi.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "体", "reading": "からだ" },
+          { "surface": "に" },
+          { "surface": "気", "reading": "き" },
+          { "surface": "をつけて、ゆっくり" },
+          { "surface": "休", "reading": "やす" },
+          { "surface": "んでください。" }
+        ],
+        "romaji": "Karada ni ki o tsukete, yukkuri yasunde kudasai.",
+        "meaningId": "Jagalah kesehatan tubuhmu dan beristirahatlah dengan tenang."
+      }
+    },
+    {
+      "stepId": 14,
+      "name": "Teras Kenangan Awan",
+      "atmosphere": "Pita aurora memantulkan cahaya lembut di pagar batu teras Menara Langit.",
+      "yuraId": "Setiap kebiasaan baik dan kenangan perjalanan akan terus tinggal di hatimu.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "昔", "reading": "むかし" },
+          { "surface": "の" },
+          { "surface": "思", "reading": "おも" },
+          { "surface": "い" },
+          { "surface": "出", "reading": "で" },
+          { "surface": "は" },
+          { "surface": "今", "reading": "いま" },
+          { "surface": "も" },
+          { "surface": "忘", "reading": "わす" },
+          { "surface": "れません。" }
+        ],
+        "romaji": "Mukashi no omoide wa ima mo wasuremasen.",
+        "meaningId": "Kenangan masa lalu masih tidak terlupakan hingga sekarang."
+      }
+    },
+    {
+      "stepId": 15,
+      "name": "Puncak Cakrawala",
+      "atmosphere": "Langit malam terbuka luas di puncak menara dengan bintang-bintang yang berkilau pelan.",
+      "yuraId": "Seluruh kata telah kembali utuh—selamat melangkah menuju bab perjalananmu selanjutnya.",
+      "yuraJa": {
+        "tokens": [
+          { "surface": "これからも" },
+          { "surface": "一緒", "reading": "いっしょ" },
+          { "surface": "に" },
+          { "surface": "新", "reading": "あたら" },
+          { "surface": "しい" },
+          { "surface": "道", "reading": "みち" },
+          { "surface": "を" },
+          { "surface": "歩", "reading": "ある" },
+          { "surface": "きましょう。" }
+        ],
+        "romaji": "Kore kara mo issho ni atarashii michi o arukimashō.",
+        "meaningId": "Mulai sekarang pun mari terus berjalan menapaki jalan baru bersama."
+      }
+    }
+  ],
+  "samplePhrases": [
+    {
+      "id": "story-greeting-1",
+      "tokens": [
+        { "surface": "今日", "reading": "きょう" },
+        { "surface": "も" },
+        { "surface": "ゆっくり" },
+        { "surface": "歩", "reading": "ある" },
+        { "surface": "きましょう。" }
+      ],
+      "romaji": "Kyō mo yukkuri arukimashō.",
+      "meaningId": "Hari ini juga mari melangkah pelan-pelan.",
+      "stepId": 2,
+      "materialIds": ["A1-3"]
+    }
+  ]
+}

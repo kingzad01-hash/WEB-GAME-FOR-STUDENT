@@ -1,0 +1,6 @@
+{
+  "name": "Yura no Mitsuba",
+  "description": "Petualangan tenang belajar bahasa Jepang persiapan JFT-Basic A2 bersama Yura si roh semanggi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

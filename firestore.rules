@@ -1,0 +1,943 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Tolak semua akses secara default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsernameKey(name) {
+      return name is string && name.size() >= 3 && name.size() <= 16 && name.matches('^[a-z][a-z0-9_]{2,15}$');
+    }
+
+    function isValidRoomCode(code) {
+      return code is string && code.matches('^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isDocOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isOwner() {
+      return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'owner';
+    }
+
+    function isValidStreak(streak) {
+      return streak is map &&
+        streak.keys().hasAll(['count', 'lastDate']) &&
+        streak.keys().hasOnly(['count', 'lastDate']) &&
+        streak.count is int && streak.count >= 0 && streak.count <= 3650 &&
+        (streak.lastDate == null || (streak.lastDate is string && streak.lastDate.matches('^\\d{4}-\\d{2}-\\d{2}$')));
+    }
+
+    function isValidSettings(settings) {
+      return settings is map &&
+        settings.keys().hasAll(['furigana', 'romaji', 'sound', 'showOnBoard']) &&
+        settings.keys().hasOnly(['furigana', 'romaji', 'sound', 'showOnBoard']) &&
+        settings.furigana is bool &&
+        settings.romaji is bool &&
+        settings.sound is bool &&
+        settings.showOnBoard is bool;
+    }
+
+    function isValidOnboarding(onboarding) {
+      return onboarding is map &&
+        onboarding.keys().hasAll(['surveyDone', 'surveySkipped', 'placementDone']) &&
+        onboarding.keys().hasOnly(['surveyDone', 'surveySkipped', 'placementDone', 'surveyAt']) &&
+        onboarding.surveyDone is bool &&
+        onboarding.surveySkipped is bool &&
+        onboarding.placementDone is bool &&
+        (!('surveyAt' in onboarding) || onboarding.surveyAt is timestamp);
+    }
+
+    function isValidOnboardingUpdate() {
+      return !('surveyAt' in incoming().onboarding) ||
+        ('surveyAt' in existing().onboarding && incoming().onboarding.surveyAt == existing().onboarding.surveyAt) ||
+        incoming().onboarding.surveyAt == request.time;
+    }
+
+    function isValidIdentityFields(data) {
+      return (!('username' in data) || (isValidUsernameKey(data.username) && 'usernameLower' in data && data.usernameLower == data.username)) &&
+        (!('usernameLower' in data) || ('username' in data && isValidUsernameKey(data.usernameLower) && data.usernameLower == data.username)) &&
+        (!('avatarId' in data) || (data.avatarId is int && data.avatarId >= 1 && data.avatarId <= 8)) &&
+        (!('usernameChangedAt' in data) || data.usernameChangedAt is timestamp) &&
+        (!('unlockOverride' in data) || (data.unlockOverride is int && data.unlockOverride >= 2 && data.unlockOverride <= 15));
+    }
+
+    function isValidUserDoc(data) {
+      return data.keys().hasAll([
+          'email', 'displayName', 'createdAt', 'xp', 'level',
+          'streak', 'settings', 'onboarding'
+        ]) &&
+        data.keys().hasOnly([
+          'email', 'displayName', 'createdAt', 'xp', 'level',
+          'streak', 'settings', 'onboarding',
+          'username', 'usernameLower', 'avatarId', 'usernameChangedAt',
+          'unlockOverride', 'seenPrologue'
+        ]) &&
+        data.email is string && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+        data.level is int && data.level >= 1 && data.level <= 200 &&
+        isValidStreak(data.streak) &&
+        isValidSettings(data.settings) &&
+        isValidOnboarding(data.onboarding) &&
+        (!('seenPrologue' in data) || data.seenPrologue is bool) &&
+        isValidIdentityFields(data);
+    }
+
+    function isUsernameSyncValid() {
+      return !('usernameLower' in incoming()) ||
+        (
+          (!('usernameLower' in existing()) &&
+            existsAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower))) ||
+          ('usernameLower' in existing() && existing().usernameLower == incoming().usernameLower) ||
+          ('usernameLower' in existing() &&
+            existing().usernameLower != incoming().usernameLower &&
+            !existsAfter(/databases/$(database)/documents/usernames/$(existing().usernameLower)) &&
+            existsAfter(/databases/$(database)/documents/usernames/$(incoming().usernameLower)))
+        );
+    }
+
+    function isValidUsernameChangeTiming() {
+      return (
+        !('usernameLower' in existing()) &&
+        !('usernameLower' in incoming()) &&
+        !('usernameChangedAt' in incoming().diff(existing()).affectedKeys())
+      ) || (
+        'usernameLower' in existing() &&
+        'usernameLower' in incoming() &&
+        existing().usernameLower == incoming().usernameLower &&
+        !('usernameChangedAt' in incoming().diff(existing()).affectedKeys())
+      ) || (
+        'usernameLower' in incoming() &&
+        (!('usernameLower' in existing()) || existing().usernameLower != incoming().usernameLower) &&
+        'usernameChangedAt' in incoming() &&
+        incoming().usernameChangedAt == request.time &&
+        (!('usernameChangedAt' in existing()) || request.time >= existing().usernameChangedAt + duration.value(30, 'd'))
+      );
+    }
+
+    function isValidUserXpAndLevelUpdate() {
+      return (
+        incoming().xp == existing().xp &&
+        incoming().level == existing().level
+      ) || (
+        incoming().xp > existing().xp &&
+        (incoming().xp - existing().xp) <= 125 &&
+        incoming().level >= existing().level &&
+        ((incoming().level - 1) * (incoming().level - 1) * 50) <= incoming().xp &&
+        (incoming().level * incoming().level * 50) > incoming().xp
+      );
+    }
+
+    function isValidUserStreakUpdate(uid) {
+      return incoming().streak == existing().streak || (
+        incoming().streak.lastDate != null &&
+        incoming().streak.lastDate != existing().streak.lastDate &&
+        (
+          incoming().streak.count == 1 ||
+          incoming().streak.count == existing().streak.count + 1
+        )
+      ) || (
+        exists(/databases/$(database)/documents/leaderboard/$(uid)) &&
+        incoming().streak.lastDate != null &&
+        incoming().streak.count == get(/databases/$(database)/documents/leaderboard/$(uid)).data.streak + 1
+      );
+    }
+
+    function isValidUsernameCreate(data, name) {
+      return data.keys().hasAll(['uid', 'display', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'display', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        isValidUsernameKey(data.display) &&
+        data.display == name &&
+        data.createdAt == request.time;
+    }
+
+    function isValidProgressDoc(data) {
+      return data.keys().hasAll([
+          'game', 'contentId', 'stepId', 'materialIds', 'stars', 'score', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'game', 'contentId', 'stepId', 'materialIds', 'stars', 'score', 'updatedAt'
+        ]) &&
+        data.game is string && data.game.size() >= 1 && data.game.size() <= 30 &&
+        data.contentId is string && data.contentId.size() >= 1 && data.contentId.size() <= 100 &&
+        data.stepId is int && data.stepId >= 2 && data.stepId <= 15 &&
+        data.materialIds is list && data.materialIds.size() <= 12 &&
+        (data.materialIds.size() == 0 || (data.materialIds[0] is string && data.materialIds[0].size() <= 32)) &&
+        data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+        data.score is number && data.score >= 0 && data.score <= 100000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSurveyAnswers(answers) {
+      return answers is map &&
+        answers.keys().hasAll(['experience', 'kana', 'kanji', 'goal', 'dailyTime', 'challenge']) &&
+        answers.keys().hasOnly(['experience', 'kana', 'kanji', 'goal', 'dailyTime', 'challenge']) &&
+        answers.experience is string && answers.experience.size() >= 1 && answers.experience.size() <= 64 &&
+        answers.kana is string && answers.kana.size() >= 1 && answers.kana.size() <= 64 &&
+        answers.kanji is string && answers.kanji.size() >= 1 && answers.kanji.size() <= 64 &&
+        answers.goal is string && answers.goal.size() >= 1 && answers.goal.size() <= 64 &&
+        answers.dailyTime is string && answers.dailyTime.size() >= 1 && answers.dailyTime.size() <= 64 &&
+        answers.challenge is string && answers.challenge.size() >= 1 && answers.challenge.size() <= 64;
+    }
+
+    function isValidSurveyDoc(data) {
+      return data.keys().hasAll(['answers', 'at']) &&
+        data.keys().hasOnly(['answers', 'at']) &&
+        isValidSurveyAnswers(data.answers) &&
+        data.at is timestamp;
+    }
+
+    function isValidKanjiMasteryDoc(data) {
+      return data.keys().hasAll(['box', 'nextReview', 'correct', 'wrong']) &&
+        data.keys().hasOnly(['box', 'nextReview', 'correct', 'wrong']) &&
+        data.box is int && data.box >= 1 && data.box <= 5 &&
+        data.nextReview is timestamp &&
+        data.correct is int && data.correct >= 0 && data.correct <= 100000 &&
+        data.wrong is int && data.wrong >= 0 && data.wrong <= 100000;
+    }
+
+    function isValidKanjiBattleProgressDoc(data) {
+      return data.keys().hasAll(['stars', 'cleared', 'bestHp', 'lastPlayed']) &&
+        data.keys().hasOnly(['stars', 'cleared', 'bestHp', 'lastPlayed']) &&
+        data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+        data.cleared is bool &&
+        data.bestHp is int && data.bestHp >= 0 && data.bestHp <= 5 &&
+        data.lastPlayed is timestamp;
+    }
+
+    function isValidBattleDailyDoc(data) {
+      return data.keys().hasAll(['xp']) &&
+        data.keys().hasOnly(['xp', 'rewardedStages', 'duelCount', 'rewardedRooms']) &&
+        data.xp is int && data.xp >= 0 && data.xp <= 30 &&
+        (!('rewardedStages' in data) || (
+          data.rewardedStages is list &&
+          data.rewardedStages.size() <= 60 &&
+          (data.rewardedStages.size() == 0 || (data.rewardedStages[0] is string && data.rewardedStages[0].size() <= 24))
+        )) &&
+        (!('duelCount' in data) || (data.duelCount is int && data.duelCount >= 0 && data.duelCount <= 100)) &&
+        (!('rewardedRooms' in data) || (
+          data.rewardedRooms is list &&
+          data.rewardedRooms.size() <= 50 &&
+          (data.rewardedRooms.size() == 0 || (data.rewardedRooms[0] is string && isValidRoomCode(data.rewardedRooms[0])))
+        ));
+    }
+
+    function isValidDuelPlayer(player) {
+      return player is map &&
+        player.keys().hasAll(['username', 'avatarId', 'rating', 'score', 'lastSeen', 'answers']) &&
+        player.keys().hasOnly(['username', 'avatarId', 'rating', 'score', 'lastSeen', 'answers']) &&
+        isValidUsernameKey(player.username) &&
+        player.avatarId is int && player.avatarId >= 1 && player.avatarId <= 8 &&
+        player.rating is int && player.rating >= 100 && player.rating <= 5000 &&
+        player.score is int && player.score >= 0 && player.score <= 2000 &&
+        player.lastSeen is timestamp &&
+        player.answers is map &&
+        player.answers.size() <= 10 &&
+        player.answers.keys().hasOnly(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    }
+
+    function isValidRoomCreate(data) {
+      return data.keys().hasAll([
+          'hostUid', 'guestUid', 'stepId', 'rounds', 'seed',
+          'status', 'currentRound', 'roundStartedAt', 'createdAt',
+          'players', 'winnerUid'
+        ]) &&
+        data.keys().hasOnly([
+          'hostUid', 'guestUid', 'stepId', 'rounds', 'seed',
+          'status', 'currentRound', 'roundStartedAt', 'createdAt',
+          'players', 'winnerUid'
+        ]) &&
+        data.hostUid == request.auth.uid &&
+        data.guestUid == null &&
+        data.winnerUid == null &&
+        data.stepId is int && data.stepId >= 2 && data.stepId <= 15 &&
+        data.rounds == 10 &&
+        data.seed is int && data.seed >= 0 &&
+        data.status == 'waiting' &&
+        data.currentRound == 0 &&
+        data.roundStartedAt == null &&
+        data.createdAt == request.time &&
+        data.players is map &&
+        data.players.keys().hasOnly([request.auth.uid]) &&
+        isValidDuelPlayer(data.players[request.auth.uid]) &&
+        data.players[request.auth.uid].score == 0 &&
+        data.players[request.auth.uid].answers.size() == 0;
+    }
+
+    function isValidBattleBoardDoc(data) {
+      return data.keys().hasAll([
+          'username', 'avatarId', 'wins', 'losses', 'draws',
+          'rating', 'lastRoomId', 'updatedAt', 'showOnBoard', 'hiddenByAdmin'
+        ]) &&
+        data.keys().hasOnly([
+          'username', 'avatarId', 'wins', 'losses', 'draws',
+          'rating', 'lastRoomId', 'updatedAt', 'showOnBoard', 'hiddenByAdmin'
+        ]) &&
+        isValidUsernameKey(data.username) &&
+        data.avatarId is int && data.avatarId >= 1 && data.avatarId <= 8 &&
+        data.wins is int && data.wins >= 0 && data.wins <= 1000000 &&
+        data.losses is int && data.losses >= 0 && data.losses <= 1000000 &&
+        data.draws is int && data.draws >= 0 && data.draws <= 1000000 &&
+        data.rating is int && data.rating >= 100 && data.rating <= 5000 &&
+        isValidRoomCode(data.lastRoomId) &&
+        data.updatedAt is timestamp &&
+        data.showOnBoard is bool &&
+        data.hiddenByAdmin is bool;
+    }
+
+    function isValidFinishedRoomParticipant(roomId, uid) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId)) &&
+        get(/databases/$(database)/documents/rooms/$(roomId)).data.status == 'finished' &&
+        (
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.hostUid == uid ||
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.guestUid == uid
+        );
+    }
+
+    function isValidBattleOutcomeOnCreate(roomId, uid) {
+      return isValidFinishedRoomParticipant(roomId, uid) && (
+        (get(/databases/$(database)/documents/rooms/$(roomId)).data.winnerUid == uid &&
+          incoming().wins == 1 && incoming().losses == 0 && incoming().draws == 0) ||
+        (get(/databases/$(database)/documents/rooms/$(roomId)).data.winnerUid == null &&
+          incoming().wins == 0 && incoming().losses == 0 && incoming().draws == 1) ||
+        (get(/databases/$(database)/documents/rooms/$(roomId)).data.winnerUid != null &&
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.winnerUid != uid &&
+          incoming().wins == 0 && incoming().losses == 1 && incoming().draws == 0)
+      );
+    }
+
+    function isValidBattleOutcomeOnUpdate(roomId, uid) {
+      return isValidFinishedRoomParticipant(roomId, uid) && (
+        (get(/databases/$(database)/documents/rooms/$(roomId)).data.winnerUid == uid &&
+          incoming().wins == existing().wins + 1 &&
+          incoming().losses == existing().losses &&
+          incoming().draws == existing().draws) ||
+        (get(/databases/$(database)/documents/rooms/$(roomId)).data.winnerUid == null &&
+          incoming().draws == existing().draws + 1 &&
+          incoming().wins == existing().wins &&
+          incoming().losses == existing().losses) ||
+        (get(/databases/$(database)/documents/rooms/$(roomId)).data.winnerUid != null &&
+          get(/databases/$(database)/documents/rooms/$(roomId)).data.winnerUid != uid &&
+          incoming().losses == existing().losses + 1 &&
+          incoming().wins == existing().wins &&
+          incoming().draws == existing().draws)
+      );
+    }
+
+    function isValidHyogenUnlockDoc(data) {
+      return data.keys().hasAll([
+          'sceneId', 'stepId', 'jp', 'furigana', 'meaning_id', 'usage_id', 'unlockedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'sceneId', 'stepId', 'jp', 'furigana', 'romaji', 'meaning_id', 'usage_id', 'unlockedAt'
+        ]) &&
+        data.sceneId is string && data.sceneId.size() >= 1 && data.sceneId.size() <= 64 &&
+        data.stepId is int && data.stepId >= 2 && data.stepId <= 15 &&
+        data.jp is string && data.jp.size() >= 1 && data.jp.size() <= 200 &&
+        data.furigana is string && data.furigana.size() >= 1 && data.furigana.size() <= 240 &&
+        (!('romaji' in data) || (data.romaji is string && data.romaji.size() <= 240)) &&
+        data.meaning_id is string && data.meaning_id.size() >= 1 && data.meaning_id.size() <= 240 &&
+        data.usage_id is string && data.usage_id.size() >= 1 && data.usage_id.size() <= 320 &&
+        data.unlockedAt is timestamp;
+    }
+
+    function isValidBadgeDoc(data) {
+      return data.keys().hasAll(['earnedAt']) &&
+        data.keys().hasOnly(['earnedAt']) &&
+        data.earnedAt is timestamp;
+    }
+
+    function isValidDailyTaskEntry(task) {
+      return task is map &&
+        task.keys().hasAll(['done', 'score', 'at']) &&
+        task.keys().hasOnly(['done', 'score', 'at']) &&
+        task.done is bool &&
+        task.score is number && task.score >= 0 && task.score <= 10000 &&
+        task.at is timestamp;
+    }
+
+    function isValidUserDailyDoc(data) {
+      return data.keys().hasAll(['tasks']) &&
+        data.keys().hasOnly(['tasks', 'allDone', 'xpEarned', 'completedAt']) &&
+        data.tasks is map &&
+        data.tasks.keys().hasOnly(['kanji', 'kaiwa', 'dokkai']) &&
+        (!('kanji' in data.tasks) || isValidDailyTaskEntry(data.tasks.kanji)) &&
+        (!('kaiwa' in data.tasks) || isValidDailyTaskEntry(data.tasks.kaiwa)) &&
+        (!('dokkai' in data.tasks) || isValidDailyTaskEntry(data.tasks.dokkai)) &&
+        (!('allDone' in data) || data.allDone is bool) &&
+        (!('xpEarned' in data) || (data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 125)) &&
+        (!('completedAt' in data) || data.completedAt is timestamp);
+    }
+
+    function isDailyCompletedAfter(uid, dayId) {
+      return dayId is string &&
+        dayId.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        getAfter(/databases/$(database)/documents/users/$(uid)/daily/$(dayId)).data.allDone == true;
+    }
+
+    function isValidLeaderboardDoc(data) {
+      return data.keys().hasAll([
+          'username', 'avatarId', 'showOnBoard', 'hiddenByAdmin',
+          'weeklyXp', 'weekKey', 'totalXp', 'daysCompleted',
+          'lastCompletedDay', 'streak', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'username', 'avatarId', 'showOnBoard', 'hiddenByAdmin',
+          'weeklyXp', 'weekKey', 'totalXp', 'daysCompleted',
+          'lastCompletedDay', 'streak', 'updatedAt'
+        ]) &&
+        isValidUsernameKey(data.username) &&
+        data.avatarId is int && data.avatarId >= 1 && data.avatarId <= 8 &&
+        data.showOnBoard is bool &&
+        data.hiddenByAdmin is bool &&
+        data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 10000000 &&
+        data.weekKey is string && data.weekKey.matches('^\\d{4}-W\\d{2}$') &&
+        data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+        data.daysCompleted is int && data.daysCompleted >= 1 && data.daysCompleted <= 10000 &&
+        data.lastCompletedDay is string && data.lastCompletedDay.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.streak is int && data.streak >= 1 && data.streak <= 3650 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDailyBoardStudent(data) {
+      return data.keys().hasAll([
+          'username', 'avatarId', 'xpEarned', 'showOnBoard', 'completedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'username', 'avatarId', 'xpEarned', 'level', 'showOnBoard', 'completedAt'
+        ]) &&
+        isValidUsernameKey(data.username) &&
+        data.avatarId is int && data.avatarId >= 1 && data.avatarId <= 8 &&
+        data.xpEarned is int && data.xpEarned >= 1 && data.xpEarned <= 125 &&
+        (!('level' in data) || (data.level is int && data.level >= 1 && data.level <= 200)) &&
+        data.showOnBoard is bool &&
+        data.completedAt is timestamp;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['email', 'role', 'addedAt', 'addedBy']) &&
+        data.keys().hasOnly(['email', 'role', 'addedAt', 'addedBy']) &&
+        data.email is string && data.email.size() <= 200 &&
+        data.role in ['owner', 'teacher'] &&
+        data.addedAt is timestamp &&
+        isValidId(data.addedBy);
+    }
+
+    function isValidAdminLogDoc(data) {
+      return data.keys().hasAll(['adminUid', 'action', 'target', 'at']) &&
+        data.keys().hasOnly(['adminUid', 'action', 'target', 'at']) &&
+        isValidId(data.adminUid) &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.target is string && data.target.size() >= 1 && data.target.size() <= 200 &&
+        data.at is timestamp;
+    }
+
+    function isValidConfigDoc(docId, data) {
+      return (
+        docId == 'class' &&
+        data.keys().hasAll(['currentStep', 'updatedAt']) &&
+        data.keys().hasOnly(['currentStep', 'updatedAt']) &&
+        data.currentStep is int && data.currentStep >= 2 && data.currentStep <= 15 &&
+        data.updatedAt == request.time
+      ) || (
+        docId == 'announcement' &&
+        data.keys().hasAll(['text', 'active', 'until', 'updatedAt']) &&
+        data.keys().hasOnly(['text', 'active', 'until', 'updatedAt']) &&
+        data.text is string && data.text.size() <= 500 &&
+        data.active is bool &&
+        (data.until == null || data.until is timestamp) &&
+        data.updatedAt == request.time
+      );
+    }
+
+    function isValidContentMetaDoc(data) {
+      return data.keys().hasAll(['version', 'stepsAvailable', 'updatedAt']) &&
+        data.keys().hasOnly(['version', 'stepsAvailable', 'updatedAt']) &&
+        data.version is int && data.version >= 1 && data.version <= 1000000 &&
+        data.stepsAvailable is list && data.stepsAvailable.size() <= 14 &&
+        (data.stepsAvailable.size() == 0 || (data.stepsAvailable[0] is int && data.stepsAvailable[0] >= 2 && data.stepsAvailable[0] <= 15)) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidContentPartDoc(data) {
+      return data.keys().hasAll([
+          'stepId', 'part', 'items', 'status', 'partial',
+          'generatedAt', 'model', 'sourceFiles', 'needsReviewCount', 'version'
+        ]) &&
+        data.keys().hasOnly([
+          'stepId', 'part', 'items', 'status', 'partial',
+          'generatedAt', 'model', 'sourceFiles', 'needsReviewCount', 'version',
+          'chunkIndex', 'totalChunks'
+        ]) &&
+        data.stepId is int && data.stepId >= 2 && data.stepId <= 15 &&
+        data.part in ['kanji', 'kaiwa', 'dokkai'] &&
+        data.items is list && data.items.size() <= 200 &&
+        data.status in ['draft', 'published'] &&
+        data.partial is bool &&
+        data.generatedAt is timestamp &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+        data.sourceFiles is list && data.sourceFiles.size() <= 50 &&
+        data.needsReviewCount is int && data.needsReviewCount >= 0 && data.needsReviewCount <= 500 &&
+        data.version is int && data.version >= 1 && data.version <= 1000000 &&
+        (!('chunkIndex' in data) || (data.chunkIndex is int && data.chunkIndex >= 1 && data.chunkIndex <= 50)) &&
+        (!('totalChunks' in data) || (data.totalChunks is int && data.totalChunks >= 1 && data.totalChunks <= 50));
+    }
+
+    // admins/{uid}: dibaca pemilik dokumen itu atau admin lain; ditulis hanya owner
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (isDocOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isOwner() &&
+        isValidAdminDoc(incoming()) &&
+        incoming().addedAt == request.time &&
+        incoming().addedBy == request.auth.uid;
+      allow update: if isValidId(uid) &&
+        isOwner() &&
+        isValidAdminDoc(incoming()) &&
+        incoming().addedAt == existing().addedAt &&
+        incoming().addedBy == existing().addedBy &&
+        !(uid == request.auth.uid && incoming().role != 'owner');
+      allow delete: if isValidId(uid) && isOwner() && uid != request.auth.uid;
+    }
+
+    // adminLogs/{logId}: dicatat saat aksi admin, dibaca admin, dilarang ubah/hapus
+    match /adminLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId) &&
+        isAdmin() &&
+        isValidAdminLogDoc(incoming()) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().at == request.time;
+      allow update, delete: if false;
+    }
+
+    // usernames/{name}: create hanya jika belum ada, uid cocok, dan format ^[a-z][a-z0-9_]{2,15}$
+    // delete oleh pemilik atau admin; update ditolak; read oleh pengguna login
+    match /usernames/{name} {
+      allow read: if isSignedIn();
+      allow create: if isValidUsernameKey(name) &&
+        isSignedIn() &&
+        !exists(/databases/$(database)/documents/usernames/$(name)) &&
+        isValidUsernameCreate(incoming(), name);
+      allow update: if false;
+      allow delete: if isValidUsernameKey(name) &&
+        isSignedIn() &&
+        (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    // users/{uid} dan subkoleksi miliknya dibaca pemilik & admin; ditulis pemilik (+ field terbatas untuk admin)
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isDocOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(uid) && isDocOwner(uid) &&
+        isValidUserDoc(incoming()) &&
+        incoming().xp == 0 &&
+        incoming().level == 1 &&
+        incoming().streak.count == 0 &&
+        incoming().streak.lastDate == null &&
+        incoming().onboarding.surveyDone == false &&
+        incoming().onboarding.surveySkipped == false &&
+        incoming().onboarding.placementDone == false &&
+        !('surveyAt' in incoming().onboarding) &&
+        !('unlockOverride' in incoming()) &&
+        incoming().createdAt == request.time;
+
+      allow update: if isValidId(uid) && isValidUserDoc(incoming()) && (
+        (
+          isDocOwner(uid) &&
+          isValidOnboardingUpdate() &&
+          isValidUserXpAndLevelUpdate() &&
+          isValidUserStreakUpdate(uid) &&
+          isValidUsernameChangeTiming() &&
+          incoming().email == existing().email &&
+          incoming().createdAt == existing().createdAt &&
+          !('unlockOverride' in incoming().diff(existing()).affectedKeys()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'xp', 'level', 'streak', 'settings', 'onboarding', 'displayName',
+            'username', 'usernameLower', 'avatarId', 'usernameChangedAt',
+            'seenPrologue'
+          ]) &&
+          isUsernameSyncValid()
+        ) ||
+        (
+          isAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'unlockOverride', 'username', 'usernameLower', 'usernameChangedAt', 'avatarId'
+          ])
+        )
+      );
+
+      allow delete: if false;
+
+      match /progress/{progressId} {
+        allow get, list: if isValidId(uid) && (isDocOwner(uid) || isAdmin());
+        allow create, update: if isValidId(uid) && isValidId(progressId) && isDocOwner(uid) && (
+          (isValidProgressDoc(incoming()) && incoming().updatedAt == request.time) ||
+          (progressId.matches('^kanjiBattle_[0-9]+_[1-4]$') &&
+            isValidKanjiBattleProgressDoc(incoming()) &&
+            incoming().lastPlayed == request.time)
+        );
+        allow delete: if isValidId(uid) && isValidId(progressId) && isDocOwner(uid);
+      }
+
+      // users/{uid}/survey/{surveyId}: create oleh pemilik, baca oleh pemilik atau admin
+      match /survey/{surveyId} {
+        allow get, list: if isValidId(uid) && (isDocOwner(uid) || isAdmin());
+        allow create: if isValidId(uid) && isValidId(surveyId) && isDocOwner(uid) &&
+          isValidSurveyDoc(incoming()) &&
+          incoming().at == request.time;
+        allow update, delete: if false;
+      }
+
+      // users/{uid}/kanjiMastery/{kanjiId}: Leitner 5 box SRS milik sendiri
+      match /kanjiMastery/{kanjiId} {
+        allow get, list: if isValidId(uid) && (isDocOwner(uid) || isAdmin());
+        allow create, update: if isValidId(uid) && isValidId(kanjiId) && isDocOwner(uid) &&
+          isValidKanjiMasteryDoc(incoming());
+        allow delete: if false;
+      }
+
+      // users/{uid}/battleDaily/{dayId}: batas 30 XP battle & 3 duel per hari (WIB)
+      match /battleDaily/{dayId} {
+        allow get, list: if isValidId(uid) && (isDocOwner(uid) || isAdmin());
+        allow create: if isValidId(uid) &&
+          dayId.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+          isDocOwner(uid) &&
+          isValidBattleDailyDoc(incoming());
+        allow update: if isValidId(uid) &&
+          dayId.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+          isDocOwner(uid) &&
+          isValidBattleDailyDoc(incoming()) &&
+          incoming().xp >= existing().xp &&
+          incoming().get('duelCount', 0) >= existing().get('duelCount', 0) &&
+          incoming().get('rewardedStages', []).hasAll(existing().get('rewardedStages', [])) &&
+          incoming().get('rewardedRooms', []).hasAll(existing().get('rewardedRooms', []));
+        allow delete: if false;
+      }
+
+      // users/{uid}/hyogen/{hyogenId}: Buku Ungkapan dari Pertemuan di Jalan
+      match /hyogen/{hyogenId} {
+        allow get, list: if isValidId(uid) && (isDocOwner(uid) || isAdmin());
+        allow create, update: if isValidId(uid) && isValidId(hyogenId) && isDocOwner(uid) &&
+          isValidHyogenUnlockDoc(incoming()) &&
+          incoming().unlockedAt == request.time;
+        allow delete: if false;
+      }
+
+      // users/{uid}/badges/{badgeId}: Halaman Buku (badge materi, STEP, guardian, wilayah)
+      match /badges/{badgeId} {
+        allow get, list: if isValidId(uid) && (isDocOwner(uid) || isAdmin());
+        allow create: if isValidId(uid) &&
+          isValidId(badgeId) &&
+          isDocOwner(uid) &&
+          isValidBadgeDoc(incoming()) &&
+          incoming().earnedAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // users/{uid}/daily/{dayId}: progres 3 Langkah Hari Ini & status allDone (WIB)
+      match /daily/{dayId} {
+        allow get, list: if isValidId(uid) && (isDocOwner(uid) || isAdmin());
+        allow create: if isValidId(uid) &&
+          dayId.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+          isDocOwner(uid) &&
+          isValidUserDailyDoc(incoming()) &&
+          (!('allDone' in incoming()) || incoming().allDone == false || incoming().completedAt == request.time);
+        allow update: if isValidId(uid) &&
+          dayId.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+          isDocOwner(uid) &&
+          isValidUserDailyDoc(incoming()) &&
+          (!(existing().get('allDone', false) == true) || incoming().get('allDone', false) == true) &&
+          (!(existing().get('allDone', false) == true) || incoming().get('xpEarned', 0) == existing().get('xpEarned', 0)) &&
+          (!('allDone' in incoming()) || incoming().allDone == false || existing().get('allDone', false) == true || incoming().completedAt == request.time);
+        allow delete: if false;
+      }
+    }
+
+    // rooms/{code}: duel kanji real-time 2 pemain (akses lewat kode; admin boleh list & hapus)
+    match /rooms/{code} {
+      allow get: if isValidRoomCode(code) && isSignedIn();
+      allow list: if isAdmin();
+
+      allow create: if isValidRoomCode(code) &&
+        isSignedIn() &&
+        !exists(/databases/$(database)/documents/rooms/$(code)) &&
+        isValidRoomCreate(incoming());
+
+      allow update: if isValidRoomCode(code) && isSignedIn() && (
+        // 1) Tamu bergabung ke ruangan yang masih menunggu
+        (
+          existing().status == 'waiting' &&
+          existing().guestUid == null &&
+          existing().hostUid != request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['guestUid', 'status', 'players']) &&
+          incoming().guestUid == request.auth.uid &&
+          incoming().status == 'playing' &&
+          incoming().players.keys().hasAll([existing().hostUid, request.auth.uid]) &&
+          incoming().players.keys().hasOnly([existing().hostUid, request.auth.uid]) &&
+          incoming().players[existing().hostUid] == existing().players[existing().hostUid] &&
+          isValidDuelPlayer(incoming().players[request.auth.uid]) &&
+          incoming().players[request.auth.uid].score == 0 &&
+          incoming().players[request.auth.uid].answers.size() == 0
+        ) ||
+        // 2) Pemain memperbarui entri miliknya sendiri (lastSeen, answers, score)
+        (
+          (request.auth.uid == existing().hostUid || request.auth.uid == existing().guestUid) &&
+          existing().status in ['waiting', 'playing'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['players']) &&
+          incoming().players.keys().hasAll(existing().players.keys()) &&
+          incoming().players.keys().hasOnly(existing().players.keys()) &&
+          incoming().players.diff(existing().players).affectedKeys().hasOnly([request.auth.uid]) &&
+          isValidDuelPlayer(incoming().players[request.auth.uid]) &&
+          incoming().players[request.auth.uid].username == existing().players[request.auth.uid].username &&
+          incoming().players[request.auth.uid].avatarId == existing().players[request.auth.uid].avatarId &&
+          incoming().players[request.auth.uid].rating == existing().players[request.auth.uid].rating
+        ) ||
+        // 3) Host memajukan ronde atau menuntaskan duel
+        (
+          request.auth.uid == existing().hostUid &&
+          existing().status == 'playing' &&
+          existing().guestUid != null &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['currentRound', 'roundStartedAt', 'status', 'winnerUid']) &&
+          incoming().currentRound is int &&
+          incoming().currentRound >= existing().currentRound &&
+          incoming().currentRound < existing().rounds &&
+          (
+            (incoming().status == 'playing' && incoming().roundStartedAt == request.time && incoming().winnerUid == null) ||
+            (incoming().status == 'finished' && (incoming().winnerUid == null || incoming().winnerUid == existing().hostUid || incoming().winnerUid == existing().guestUid))
+          )
+        ) ||
+        // 4) Pemain bertahan mengklaim kemenangan bila lawan tidak aktif > 20 detik
+        (
+          existing().status == 'playing' &&
+          existing().guestUid != null &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'winnerUid']) &&
+          incoming().status == 'finished' &&
+          incoming().winnerUid == request.auth.uid &&
+          (
+            (request.auth.uid == existing().guestUid &&
+              request.time > existing().players[existing().hostUid].lastSeen + duration.value(20, 's')) ||
+            (request.auth.uid == existing().hostUid &&
+              request.time > existing().players[existing().guestUid].lastSeen + duration.value(20, 's'))
+          )
+        )
+      );
+
+      allow delete: if isValidRoomCode(code) && isAdmin();
+    }
+
+    // leaderboard/{uid}: papan peringkat Daftar Pengelana
+    match /leaderboard/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (
+        isDocOwner(uid) ||
+        isAdmin() ||
+        (existing().showOnBoard == true && existing().hiddenByAdmin == false)
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() &&
+        existing().showOnBoard == true &&
+        existing().hiddenByAdmin == false
+      );
+
+      allow create: if isValidId(uid) && isDocOwner(uid) &&
+        isValidLeaderboardDoc(incoming()) &&
+        incoming().hiddenByAdmin == false &&
+        incoming().updatedAt == request.time &&
+        incoming().totalXp >= 1 && incoming().totalXp <= 125 &&
+        incoming().weeklyXp == incoming().totalXp &&
+        incoming().daysCompleted == 1 &&
+        incoming().streak == 1 &&
+        isDailyCompletedAfter(uid, incoming().lastCompletedDay);
+
+      allow update: if isValidId(uid) && (
+        (
+          isDocOwner(uid) &&
+          isValidLeaderboardDoc(incoming()) &&
+          incoming().updatedAt == request.time && (
+            // 1) Sinkronisasi nama/avatar/privasi papan milik sendiri
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatarId', 'showOnBoard', 'updatedAt'])
+            ) ||
+            // 2) Penyelesaian Langkah Hari Ini (maks +125 XP/hari, hari baru, verifikasi getAfter allDone == true)
+            (
+              incoming().hiddenByAdmin == existing().hiddenByAdmin &&
+              incoming().lastCompletedDay != existing().lastCompletedDay &&
+              incoming().totalXp > existing().totalXp &&
+              (incoming().totalXp - existing().totalXp) <= 125 &&
+              incoming().weeklyXp >= 0 &&
+              incoming().weeklyXp <= incoming().totalXp &&
+              (
+                (incoming().weekKey == existing().weekKey &&
+                  (incoming().weeklyXp - existing().weeklyXp) == (incoming().totalXp - existing().totalXp)) ||
+                (incoming().weekKey != existing().weekKey &&
+                  incoming().weeklyXp == (incoming().totalXp - existing().totalXp))
+              ) &&
+              incoming().daysCompleted == existing().daysCompleted + 1 &&
+              (incoming().streak == 1 || incoming().streak == existing().streak + 1) &&
+              isDailyCompletedAfter(uid, incoming().lastCompletedDay)
+            )
+          )
+        ) ||
+        (
+          isAdmin() && (
+            // Moderasi sembunyikan/tampilkan
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['hiddenByAdmin']) &&
+              incoming().hiddenByAdmin is bool
+            ) ||
+            // Reset mingguan (hanya weeklyXp=0 dan weekKey baru)
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['weeklyXp', 'weekKey']) &&
+              incoming().weeklyXp == 0 &&
+              incoming().weekKey is string &&
+              incoming().weekKey.matches('^\\d{4}-W\\d{2}$')
+            )
+          )
+        )
+      );
+
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // dailyBoard/{dayId}/students/{uid}: pengelana yang selesai hari ini (admin boleh baca & hapus)
+    match /dailyBoard/{dayId}/students/{uid} {
+      allow get: if isValidId(uid) &&
+        dayId.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        isSignedIn() &&
+        (isDocOwner(uid) || isAdmin() || existing().showOnBoard == true);
+      allow list: if dayId.matches('^\\d{4}-\\d{2}-\\d{2}$') && (
+        isAdmin() ||
+        (isSignedIn() && existing().showOnBoard == true)
+      );
+
+      allow create: if isValidId(uid) &&
+        dayId.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        isDocOwner(uid) &&
+        !exists(/databases/$(database)/documents/dailyBoard/$(dayId)/students/$(uid)) &&
+        isValidDailyBoardStudent(incoming()) &&
+        incoming().completedAt == request.time &&
+        isDailyCompletedAfter(uid, dayId);
+
+      allow update: if false;
+      allow delete: if isValidId(uid) && dayId.matches('^\\d{4}-\\d{2}-\\d{2}$') && isAdmin();
+    }
+
+    // battleBoard/{uid}: peringkat Elo Adu Kata (pemilik + moderasi admin)
+    match /battleBoard/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (
+        isDocOwner(uid) ||
+        isAdmin() ||
+        (existing().showOnBoard == true && existing().hiddenByAdmin == false)
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && existing().showOnBoard == true && existing().hiddenByAdmin == false
+      );
+
+      allow create: if isValidId(uid) && isDocOwner(uid) &&
+        isValidBattleBoardDoc(incoming()) &&
+        incoming().hiddenByAdmin == false &&
+        incoming().updatedAt == request.time &&
+        incoming().rating >= 976 && incoming().rating <= 1024 &&
+        (incoming().wins + incoming().losses + incoming().draws) == 1 &&
+        isValidBattleOutcomeOnCreate(incoming().lastRoomId, uid) &&
+        !exists(/databases/$(database)/documents/battleBoard/$(uid)/recordedRooms/$(incoming().lastRoomId)) &&
+        existsAfter(/databases/$(database)/documents/battleBoard/$(uid)/recordedRooms/$(incoming().lastRoomId));
+
+      allow update: if isValidId(uid) && (
+        (
+          isDocOwner(uid) &&
+          isValidBattleBoardDoc(incoming()) &&
+          incoming().updatedAt == request.time &&
+          incoming().hiddenByAdmin == existing().hiddenByAdmin && (
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['username', 'avatarId', 'showOnBoard', 'updatedAt'])
+            ) ||
+            (
+              incoming().lastRoomId != existing().lastRoomId &&
+              (incoming().rating - existing().rating) <= 24 &&
+              (existing().rating - incoming().rating) <= 24 &&
+              (incoming().wins + incoming().losses + incoming().draws) == (existing().wins + existing().losses + existing().draws + 1) &&
+              isValidBattleOutcomeOnUpdate(incoming().lastRoomId, uid) &&
+              !exists(/databases/$(database)/documents/battleBoard/$(uid)/recordedRooms/$(incoming().lastRoomId)) &&
+              existsAfter(/databases/$(database)/documents/battleBoard/$(uid)/recordedRooms/$(incoming().lastRoomId))
+            )
+          )
+        ) ||
+        (
+          isAdmin() &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['hiddenByAdmin']) &&
+          incoming().hiddenByAdmin is bool
+        )
+      );
+
+      allow delete: if isValidId(uid) && isAdmin();
+
+      match /recordedRooms/{roomCode} {
+        allow get, list: if isValidId(uid) && (isDocOwner(uid) || isAdmin());
+        allow create: if isValidId(uid) &&
+          isValidRoomCode(roomCode) &&
+          isDocOwner(uid) &&
+          !exists(/databases/$(database)/documents/battleBoard/$(uid)/recordedRooms/$(roomCode)) &&
+          incoming().keys().hasAll(['roomCode', 'recordedAt']) &&
+          incoming().keys().hasOnly(['roomCode', 'recordedAt']) &&
+          incoming().roomCode == roomCode &&
+          incoming().recordedAt == request.time &&
+          isValidFinishedRoomParticipant(roomCode, uid);
+        allow update, delete: if false;
+      }
+    }
+
+    // config/{doc} dibaca pengguna login; hanya admin yang boleh menulis
+    match /config/{docId} {
+      allow get: if isValidId(docId) && isSignedIn();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) && isAdmin() && isValidConfigDoc(docId, incoming());
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // content/{docId}: konten hasil Studio Konten dan metadata content/meta
+    // Pengguna terverifikasi hanya dapat membaca dokumen published atau content/meta; tulis hanya admin
+    match /content/{docId} {
+      allow get: if isValidId(docId) && isSignedIn() && (
+        docId == 'meta' ||
+        isAdmin() ||
+        existing().status == 'published'
+      );
+      allow list: if isAdmin() || (isSignedIn() && existing().status == 'published');
+      allow create, update: if isValidId(docId) && isAdmin() && (
+        (docId == 'meta' && isValidContentMetaDoc(incoming())) ||
+        (docId.matches('^step(0[2-9]|1[0-5])_(kanji|kaiwa|dokkai)(_part[0-9]+)?$') &&
+          isValidContentPartDoc(incoming()))
+      );
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,565 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil Pengelana di Firestore (users/{uid}).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "xp": {
+          "type": "number"
+        },
+        "level": {
+          "type": "number"
+        },
+        "streak": {
+          "type": "object"
+        },
+        "settings": {
+          "type": "object"
+        },
+        "onboarding": {
+          "type": "object",
+          "description": "Status onboarding: { surveyDone, surveySkipped, placementDone, surveyAt? }."
+        },
+        "username": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,15}$",
+          "minLength": 3,
+          "maxLength": 16
+        },
+        "usernameLower": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,15}$",
+          "minLength": 3,
+          "maxLength": 16
+        },
+        "avatarId": {
+          "type": "number"
+        },
+        "usernameChangedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "unlockOverride": {
+          "type": "number",
+          "description": "Override batas buka STEP (2-15), hanya diisi admin."
+        },
+        "seenPrologue": {
+          "type": "boolean",
+          "description": "Penanda prolog awal Buku Perjalanan sudah dibaca."
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "createdAt",
+        "xp",
+        "level",
+        "streak",
+        "settings",
+        "onboarding"
+      ]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Klaim username unik di usernames/{name}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "display": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,15}$",
+          "minLength": 3,
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "display", "createdAt"]
+    },
+    "UserProgress": {
+      "title": "UserProgress",
+      "description": "Catatan progres per game dan konten di users/{uid}/progress/{progressId}.",
+      "type": "object",
+      "properties": {
+        "game": {
+          "type": "string",
+          "enum": ["kotoba", "kanji", "kaiwa", "dokkai"]
+        },
+        "contentId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "stepId": {
+          "type": "number"
+        },
+        "materialIds": {
+          "type": "array"
+        },
+        "stars": {
+          "type": "number"
+        },
+        "score": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["game", "contentId", "stepId", "materialIds", "stars", "score", "updatedAt"]
+    },
+    "UserSurvey": {
+      "title": "UserSurvey",
+      "description": "Jawaban survey awal Pengelana di users/{uid}/survey/{surveyId} (create-only).",
+      "type": "object",
+      "properties": {
+        "answers": {
+          "type": "object"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["answers", "at"]
+    },
+    "UserKanjiMastery": {
+      "title": "UserKanjiMastery",
+      "description": "Status pengulangan berjarak Leitner 5 box di users/{uid}/kanjiMastery/{kanjiId}.",
+      "type": "object",
+      "properties": {
+        "box": {
+          "type": "number"
+        },
+        "nextReview": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "correct": {
+          "type": "number"
+        },
+        "wrong": {
+          "type": "number"
+        }
+      },
+      "required": ["box", "nextReview", "correct", "wrong"]
+    },
+    "ClassConfig": {
+      "title": "ClassConfig",
+      "description": "Konfigurasi kelas di config/class { currentStep, updatedAt }.",
+      "type": "object",
+      "properties": {
+        "currentStep": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "UserBattleDaily": {
+      "title": "UserBattleDaily",
+      "description": "Batas XP harian gabungan battle Menenangkan Bayangan & Adu Kata (maksimal 30 XP/hari; 3 duel/hari) di users/{uid}/battleDaily/{dayKey}.",
+      "type": "object",
+      "properties": {
+        "xp": {
+          "type": "number"
+        },
+        "rewardedStages": {
+          "type": "array"
+        },
+        "duelCount": {
+          "type": "number"
+        },
+        "rewardedRooms": {
+          "type": "array"
+        }
+      },
+      "required": ["xp"]
+    },
+    "UserBattleProgress": {
+      "title": "UserBattleProgress",
+      "description": "Progres stage Menenangkan Bayangan di users/{uid}/progress/kanjiBattle_{stepId}_{stage}.",
+      "type": "object",
+      "properties": {
+        "stars": {
+          "type": "number"
+        },
+        "cleared": {
+          "type": "boolean"
+        },
+        "bestHp": {
+          "type": "number"
+        },
+        "lastPlayed": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["stars", "cleared", "bestHp", "lastPlayed"]
+    },
+    "DuelRoom": {
+      "title": "DuelRoom",
+      "description": "Ruangan duel kanji real-time 2 pemain di rooms/{code}.",
+      "type": "object",
+      "properties": {
+        "hostUid": { "type": "string" },
+        "guestUid": { "type": ["string", "null"] },
+        "stepId": { "type": "number" },
+        "rounds": { "type": "number" },
+        "seed": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "playing", "finished"]
+        },
+        "currentRound": { "type": "number" },
+        "roundStartedAt": { "type": ["string", "null"], "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "players": { "type": "object" },
+        "winnerUid": { "type": ["string", "null"] }
+      },
+      "required": [
+        "hostUid",
+        "guestUid",
+        "stepId",
+        "rounds",
+        "seed",
+        "status",
+        "currentRound",
+        "roundStartedAt",
+        "createdAt",
+        "players",
+        "winnerUid"
+      ]
+    },
+    "BattleBoardEntry": {
+      "title": "BattleBoardEntry",
+      "description": "Peringkat Elo Adu Kata per pengelana di battleBoard/{uid} (tanpa nama/foto Google).",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,15}$"
+        },
+        "avatarId": { "type": "number" },
+        "wins": { "type": "number" },
+        "losses": { "type": "number" },
+        "draws": { "type": "number" },
+        "rating": { "type": "number" },
+        "lastRoomId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "showOnBoard": { "type": "boolean" },
+        "hiddenByAdmin": { "type": "boolean" }
+      },
+      "required": [
+        "username",
+        "avatarId",
+        "wins",
+        "losses",
+        "draws",
+        "rating",
+        "lastRoomId",
+        "updatedAt",
+        "showOnBoard",
+        "hiddenByAdmin"
+      ]
+    },
+    "BattleBoardRecordedRoom": {
+      "title": "BattleBoardRecordedRoom",
+      "description": "Catatan ruangan Adu Kata yang sudah dihitung ke Elo agar satu ruangan tidak dapat dihitung dua kali (battleBoard/{uid}/recordedRooms/{roomCode}).",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "pattern": "^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$"
+        },
+        "recordedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomCode", "recordedAt"]
+    },
+    "UserHyogenUnlock": {
+      "title": "UserHyogenUnlock",
+      "description": "Ungkapan percakapan yang terbuka di Buku Ungkapan pengguna (users/{uid}/hyogen/{hyogenId}).",
+      "type": "object",
+      "properties": {
+        "sceneId": { "type": "string", "maxLength": 64 },
+        "stepId": { "type": "number" },
+        "jp": { "type": "string", "maxLength": 200 },
+        "furigana": { "type": "string", "maxLength": 240 },
+        "romaji": { "type": "string", "maxLength": 240 },
+        "meaning_id": { "type": "string", "maxLength": 240 },
+        "usage_id": { "type": "string", "maxLength": 320 },
+        "unlockedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sceneId",
+        "stepId",
+        "jp",
+        "furigana",
+        "meaning_id",
+        "usage_id",
+        "unlockedAt"
+      ]
+    },
+    "UserDailySteps": {
+      "title": "UserDailySteps",
+      "description": "Progres 3 Langkah Hari Ini milik pengguna di users/{uid}/daily/{dayKey}.",
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "object",
+          "description": "Peta langkah kanji, kaiwa, dan dokkai masing-masing { done, score, at }."
+        },
+        "allDone": {
+          "type": "boolean"
+        },
+        "xpEarned": {
+          "type": "number"
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["tasks"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Papan peringkat pengelana mingguan & total di leaderboard/{uid} (tanpa nama/foto Google).",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,15}$"
+        },
+        "avatarId": { "type": "number" },
+        "showOnBoard": { "type": "boolean" },
+        "hiddenByAdmin": { "type": "boolean" },
+        "weeklyXp": { "type": "number" },
+        "weekKey": { "type": "string" },
+        "totalXp": { "type": "number" },
+        "daysCompleted": { "type": "number" },
+        "lastCompletedDay": { "type": "string" },
+        "streak": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "username",
+        "avatarId",
+        "showOnBoard",
+        "hiddenByAdmin",
+        "weeklyXp",
+        "weekKey",
+        "totalXp",
+        "daysCompleted",
+        "lastCompletedDay",
+        "streak",
+        "updatedAt"
+      ]
+    },
+    "DailyBoardStudent": {
+      "title": "DailyBoardStudent",
+      "description": "Daftar pengelana yang menuntaskan 3 Langkah Hari Ini di dailyBoard/{dayKey}/students/{uid}.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,15}$"
+        },
+        "avatarId": { "type": "number" },
+        "xpEarned": { "type": "number" },
+        "level": { "type": "number" },
+        "showOnBoard": { "type": "boolean" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "username",
+        "avatarId",
+        "xpEarned",
+        "showOnBoard",
+        "completedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Hak akses admin/pengajar di admins/{uid}.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["owner", "teacher"] },
+        "addedAt": { "type": "string", "format": "date-time" },
+        "addedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["email", "role", "addedAt", "addedBy"]
+    },
+    "AdminLog": {
+      "title": "AdminLog",
+      "description": "Catatan aktivitas admin (append-only) di adminLogs/{logId}.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 80 },
+        "target": { "type": "string", "maxLength": 200 },
+        "at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "action", "target", "at"]
+    },
+    "AnnouncementConfig": {
+      "title": "AnnouncementConfig",
+      "description": "Pengumuman kelas di config/announcement yang tampil sebagai banner di Api Unggun.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "maxLength": 500 },
+        "active": { "type": "boolean" },
+        "until": { "type": ["string", "null"], "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "active", "until", "updatedAt"]
+    },
+    "UserBadge": {
+      "title": "UserBadge",
+      "description": "Halaman Buku (badge materi, STEP, daun hadiah penjaga, dan stempel wilayah) di users/{uid}/badges/{badgeId}.",
+      "type": "object",
+      "properties": {
+        "earnedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["earnedAt"]
+    },
+    "ContentMeta": {
+      "title": "ContentMeta",
+      "description": "Metadata versi & daftar STEP terbit di content/meta.",
+      "type": "object",
+      "properties": {
+        "version": { "type": "number" },
+        "stepsAvailable": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["version", "stepsAvailable", "updatedAt"]
+    },
+    "ContentPart": {
+      "title": "ContentPart",
+      "description": "Dokumen konten game per STEP & bagian (kanji, kaiwa, dokkai) di content/stepXX_{part}.",
+      "type": "object",
+      "properties": {
+        "stepId": { "type": "number" },
+        "part": { "type": "string", "enum": ["kanji", "kaiwa", "dokkai"] },
+        "items": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "partial": { "type": "boolean" },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "model": { "type": "string" },
+        "sourceFiles": { "type": "array" },
+        "needsReviewCount": { "type": "number" },
+        "version": { "type": "number" },
+        "chunkIndex": { "type": "number" },
+        "totalChunks": { "type": "number" }
+      },
+      "required": [
+        "stepId",
+        "part",
+        "items",
+        "status",
+        "partial",
+        "generatedAt",
+        "model",
+        "sourceFiles",
+        "needsReviewCount",
+        "version"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar admin/pengajar (baca oleh pemilik atau admin lain; tulis hanya owner)."
+    },
+    "/adminLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminLog" },
+      "description": "Log aktivitas admin (create & baca oleh admin, tidak dapat diubah atau dihapus)."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil Pengelana (baca oleh pemilik & admin)."
+    },
+    "/users/{uid}/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/UserProgress" },
+      "description": "Progres permainan Pengelana per konten dan stage Menenangkan Bayangan."
+    },
+    "/users/{uid}/hyogen/{hyogenId}": {
+      "schema": { "$ref": "#/entities/UserHyogenUnlock" },
+      "description": "Daftar ungkapan percakapan yang dibuka pengguna lewat Pertemuan di Jalan."
+    },
+    "/users/{uid}/badges/{badgeId}": {
+      "schema": { "$ref": "#/entities/UserBadge" },
+      "description": "Halaman Buku (badge materi, STEP, penjaga persinggahan, dan stempel wilayah) milik pengguna."
+    },
+    "/users/{uid}/daily/{dayKey}": {
+      "schema": { "$ref": "#/entities/UserDailySteps" },
+      "description": "Status Langkah Hari Ini (kanji, kaiwa, dokkai) dan penyelesaian harian milik pemilik."
+    },
+    "/users/{uid}/battleDaily/{dayKey}": {
+      "schema": { "$ref": "#/entities/UserBattleDaily" },
+      "description": "Catatan XP harian gabungan battle Menenangkan Bayangan dan Adu Kata milik pemilik."
+    },
+    "/users/{uid}/kanjiMastery/{kanjiId}": {
+      "schema": { "$ref": "#/entities/UserKanjiMastery" },
+      "description": "Kotak Leitner SRS dan jadwal ulasan kanji milik pemilik."
+    },
+    "/users/{uid}/survey/{surveyId}": {
+      "schema": { "$ref": "#/entities/UserSurvey" },
+      "description": "Jawaban survey awal Pengelana (create oleh pemilik, baca oleh pemilik atau admin)."
+    },
+    "/usernames/{name}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Indeks keunikan username huruf kecil."
+    },
+    "/rooms/{code}": {
+      "schema": { "$ref": "#/entities/DuelRoom" },
+      "description": "Ruangan duel kanji real-time 2 pemain (diakses lewat kode; admin boleh list & hapus)."
+    },
+    "/leaderboard/{uid}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Papan peringkat pengelana mingguan & total dari penyelesaian Langkah Hari Ini."
+    },
+    "/dailyBoard/{dayKey}/students/{uid}": {
+      "schema": { "$ref": "#/entities/DailyBoardStudent" },
+      "description": "Papan pengelana yang menyelesaikan Langkah Hari Ini pada hari tertentu."
+    },
+    "/battleBoard/{uid}": {
+      "schema": { "$ref": "#/entities/BattleBoardEntry" },
+      "description": "Papan peringkat Elo Adu Kata (get/list publik untuk yang tampil, tulis hanya pemilik dengan verifikasi room selesai)."
+    },
+    "/battleBoard/{uid}/recordedRooms/{roomCode}": {
+      "schema": { "$ref": "#/entities/BattleBoardRecordedRoom" },
+      "description": "Jejak ruangan selesai yang sudah tercatat pada battleBoard/{uid} (create-only)."
+    },
+    "/config/{docId}": {
+      "schema": { "$ref": "#/entities/ClassConfig" },
+      "description": "Konfigurasi kelas & pengumuman (baca pengguna login, tulis hanya admin)."
+    },
+    "/content/{docId}": {
+      "schema": { "$ref": "#/entities/ContentPart" },
+      "description": "Konten game hasil Studio Konten dan metadata versi di content/meta (baca published oleh user login; tulis hanya admin)."
+    }
+  }
+}
